@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Influencers Forum — Executive Video</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg:      #0A0A0A;
+    --card:    #141428;
+    --mag:     #E91E8C;
+    --cyan:    #00D4E8;
+    --gold:    #F5A623;
+    --purple:  #9B59B6;
+    --red:     #FF4444;
+    --white:   #FFFFFF;
+    --gray:    #B0B0B0;
+    --dgray:   #2A2A3A;
+  }
+
+  body { background:#000; overflow:hidden; width:100vw; height:100vh;
+         font-family:'Segoe UI',Arial,sans-serif; color:var(--white); }
+
+  #stage { width:1280px; height:720px; position:absolute; top:50%; left:50%; transform-origin:center center; }
+
+  .slide { position:absolute; inset:0;
+            background: linear-gradient(rgba(10,10,10,0.72), rgba(10,10,10,0.72)),
+                        url('Influencers Intro movie/background.png') center/cover no-repeat;
+            display:flex; flex-direction:column;
+            padding:48px 64px; opacity:0; pointer-events:none; }
+  .slide.active   { opacity:1; pointer-events:all; }
+  .slide.leaving  { animation:slideLeave .4s ease forwards; pointer-events:none; }
+  .slide.entering { animation:slideEnter .5s ease forwards; }
+
+  /* ── UI ── */
+  #progress-bar { position:fixed; bottom:0; left:0; height:3px;
+                   background:linear-gradient(90deg,var(--mag),var(--cyan));
+                   transition:width .3s linear; z-index:100; }
+  #scene-timer  { position:fixed; bottom:3px; left:0; height:2px; width:100%;
+                   background:rgba(255,255,255,.06); z-index:99; }
+  #scene-timer-fill { height:100%; background:rgba(233,30,140,.5); width:0%; transition:none; }
+  #scene-label { position:fixed; top:14px; left:20px; font-size:11px; letter-spacing:2px;
+                  text-transform:uppercase; color:rgba(233,30,140,.6); z-index:100; }
+  #counter     { position:fixed; top:14px; right:20px; font-size:11px; color:#333; z-index:100; }
+  #controls    { position:fixed; bottom:10px; left:50%; transform:translateX(-50%);
+                  display:flex; gap:10px; z-index:100; }
+  #controls button { background:rgba(20,20,40,.9); border:1px solid #333; color:#aaa;
+                      padding:5px 16px; border-radius:5px; cursor:pointer; font-size:12px; }
+  #controls button:hover      { border-color:var(--mag); color:#fff; }
+  #autoplay-btn.playing       { border-color:var(--mag); color:var(--mag); }
+
+  /* ── Animations ── */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  @keyframes slideR { from{opacity:0;transform:translateX(-28px)} to{opacity:1;transform:translateX(0)} }
+  @keyframes popIn  { from{opacity:0;transform:scale(0.6)} to{opacity:1;transform:scale(1)} }
+  @keyframes pulse      { 0%,100%{box-shadow:0 0 0 0 rgba(233,30,140,.4)} 50%{box-shadow:0 0 0 10px rgba(233,30,140,0)} }
+  @keyframes slideLeave { from{opacity:1;transform:scale(1);filter:blur(0px)} to{opacity:0;transform:scale(1.05);filter:blur(8px)} }
+  @keyframes slideEnter { from{opacity:0;transform:scale(0.95)} to{opacity:1;transform:scale(1)} }
+  @keyframes ringPulse {
+    0%   { transform:scale(0.82); opacity:0; }
+    18%  { transform:scale(1.0);  opacity:1; }
+    55%  { transform:scale(1.0);  opacity:1; }
+    75%  { transform:scale(1.06); opacity:0.85; }
+    88%  { transform:scale(1.0);  opacity:1; }
+    100% { transform:scale(1.09); opacity:0; }
+  }
+  .sbox.ring-active::after {
+    content:''; position:absolute; inset:-6px; border-radius:14px;
+    border:3px solid; pointer-events:none;
+    animation:ringPulse 2.2s ease-out forwards;
+  }
+  .sbox.m.ring-active::after { border-color:var(--mag);  box-shadow:0 0 28px rgba(233,30,140,0.7),inset 0 0 18px rgba(233,30,140,0.1); }
+  .sbox.g.ring-active::after { border-color:var(--gold); box-shadow:0 0 28px rgba(245,166,35,0.7),inset 0 0 18px rgba(245,166,35,0.1); }
+  .sbox.r.ring-active::after { border-color:var(--red);  box-shadow:0 0 28px rgba(255,68,68,0.7), inset 0 0 18px rgba(255,68,68,0.1); }
+
+  @keyframes sweepLine  {
+    0%  { left:-6px; opacity:0; }
+    6%  { opacity:1; }
+    94% { opacity:1; }
+    100%{ left:calc(100% + 6px); opacity:0; }
+  }
+
+  /* ── Slide transition sweep line ── */
+  #transition-line {
+    position:absolute; top:0; bottom:0; left:-6px; width:6px;
+    background:linear-gradient(180deg,var(--mag) 0%,var(--cyan) 50%,var(--gold) 100%);
+    box-shadow:0 0 28px rgba(233,30,140,0.95),0 0 56px rgba(0,212,232,0.6),0 0 80px rgba(245,166,35,0.3);
+    z-index:80; opacity:0; pointer-events:none;
+  }
+  #transition-line.sweep { animation:sweepLine .55s cubic-bezier(0.4,0,0.2,1) forwards; }
+
+  .fu{opacity:0;animation:fadeUp .6s ease forwards} .fi{opacity:0;animation:fadeIn .6s ease forwards}
+  .sr{opacity:0;animation:slideR .6s ease forwards} .pi{opacity:0;animation:popIn  .5s ease forwards}
+  .d1{animation-delay:.2s} .d2{animation-delay:.5s} .d3{animation-delay:.8s}
+  .d4{animation-delay:1.1s} .d5{animation-delay:1.4s} .d6{animation-delay:1.7s}
+
+  /* ── Shared ── */
+  .slide-title    { font-size:46px; font-weight:700; margin-bottom:8px; }
+  .slide-subtitle { font-size:19px; color:var(--gray); margin-bottom:20px; line-height:1.5; }
+  .accent-line    { width:56px; height:3px; background:var(--mag); border-radius:2px; margin-bottom:22px; }
+
+  /* ── S1 Cover ── */
+  #s0 { background:radial-gradient(ellipse at 28% 50%,rgba(26,10,46,0.88) 0%,rgba(10,10,10,0.78) 55%),
+                   url('Influencers Intro movie/background.png') center/cover no-repeat;
+         justify-content:center; }
+  #s0 .tag  { font-size:15px; letter-spacing:3px; text-transform:uppercase; color:var(--mag); margin-bottom:18px; }
+  #s0 .big  { font-size:82px; font-weight:800; line-height:1.05;
+               background:linear-gradient(135deg,#fff 0%,var(--mag) 55%,var(--cyan) 100%);
+               -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:14px; }
+  #s0 .rule { width:110px; height:2px; background:linear-gradient(90deg,var(--mag),transparent); margin:14px 0; }
+  #s0 .sub  { font-size:24px; color:var(--gray); max-width:580px; line-height:1.55; }
+  #s0 .foot { margin-top:32px; font-size:15px; color:#444; letter-spacing:2px; text-transform:uppercase; }
+  #s0 .deco { position:absolute; right:90px; top:50%; transform:translateY(-50%);
+               width:300px; height:300px; border-radius:50%;
+               border:1px solid rgba(233,30,140,.15);
+               box-shadow:0 0 70px rgba(233,30,140,.07),inset 0 0 70px rgba(0,212,232,.05); }
+  #s0 .deco2{ position:absolute; right:130px; top:50%; transform:translateY(-50%);
+               width:200px; height:200px; border-radius:50%; border:1px solid rgba(0,212,232,.09); }
+
+  /* ── S2 Streams ── */
+  .streams { display:grid; grid-template-columns:1fr 1fr 1.12fr; gap:14px; flex:1; }
+  .sc { background:var(--card); border-radius:10px; padding:22px 18px; position:relative; overflow:hidden;
+         opacity:0; animation:fadeUp .6s ease forwards; }
+  .sc::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+  .sc.g::before{background:var(--gold)} .sc.c::before{background:var(--cyan)} .sc.m::before{background:var(--mag)}
+  .sc.m { border:1px solid rgba(233,30,140,.25); box-shadow:0 0 28px rgba(233,30,140,.07); }
+  .sc-num { font-size:14px; letter-spacing:2px; text-transform:uppercase; margin-bottom:7px; font-weight:700; }
+  .sc-num.g{color:var(--gold)} .sc-num.c{color:var(--cyan)} .sc-num.m{color:var(--mag)}
+  .sc h3 { font-size:21px; font-weight:700; margin-bottom:9px; line-height:1.3; }
+  .sc p  { font-size:16px; color:var(--gray); line-height:1.6; margin-bottom:10px; }
+  .sc-tgt { font-size:14px; padding:5px 9px; border-radius:4px; }
+  .sc-tgt.g{background:rgba(245,166,35,.1);color:var(--gold)}
+  .sc-tgt.c{background:rgba(0,212,232,.1);color:var(--cyan)}
+  .sc-tgt.m{background:rgba(233,30,140,.1);color:var(--mag)}
+  .forum-badge { margin-top:16px; font-size:21px; color:var(--mag); font-weight:700;
+                  display:flex; align-items:center; gap:10px;
+                  opacity:0; animation:fadeUp .7s ease 1.9s forwards;
+                  text-shadow:0 0 12px rgba(233,30,140,0.45); }
+  .forum-badge::before { content:'★'; font-size:24px; }
+
+  /* ── S3 Survey ── */
+  .stats-grid { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:14px; flex:1; }
+  .sbox { background:var(--card); border-radius:10px; padding:26px 22px; display:flex; flex-direction:column;
+           justify-content:center; position:relative; overflow:hidden; opacity:0; animation:fadeUp .7s ease forwards; }
+  .sbox::after { content:''; position:absolute; bottom:0; left:0; right:0; height:2px; }
+  .sbox.m::after{background:var(--mag)} .sbox.c::after{background:var(--cyan)}
+  .sbox.g::after{background:var(--gold)} .sbox.r::after{background:var(--red)}
+  .snum { font-size:76px; font-weight:800; line-height:1; margin-bottom:5px; }
+  .sbox.m .snum{color:var(--mag)} .sbox.c .snum{color:var(--cyan)}
+  .sbox.g .snum{color:var(--gold)} .sbox.r .snum{color:var(--red)}
+  .slbl { font-size:20px; font-weight:600; margin-bottom:4px; }
+  .sdsc { font-size:16px; color:var(--gray); line-height:1.4; }
+
+  /* ── S4 Bars ── */
+  .bars { flex:1; display:flex; flex-direction:column; justify-content:center; gap:20px; }
+  .bar-row   { display:flex; align-items:center; gap:14px; opacity:0; animation:slideR .6s ease forwards; }
+  .bar-lbl   { width:230px; font-size:17px; color:var(--gray); text-align:right; flex-shrink:0; }
+  .bar-track { flex:1; height:38px; background:var(--dgray); border-radius:4px; overflow:hidden; }
+  .bar-fill  { height:100%; border-radius:4px; width:0; transition:width 1.2s cubic-bezier(.4,0,.2,1);
+                display:flex; align-items:center; justify-content:flex-end;
+                padding-right:12px; font-size:17px; font-weight:700; color:rgba(255,255,255,.9); }
+  .bar-fill.m{background:linear-gradient(90deg,var(--mag),#ff6bb5)}
+  .bar-fill.c{background:linear-gradient(90deg,var(--cyan),#66e8f5)}
+  .bar-fill.g{background:linear-gradient(90deg,var(--gold),#ffc96b)}
+  .bar-fill.p{background:linear-gradient(90deg,var(--purple),#c39bd3)}
+  .callout { background:rgba(233,30,140,.07); border:1px solid rgba(233,30,140,.22);
+              border-radius:8px; padding:14px 20px; font-size:17px; color:var(--gray);
+              margin-top:8px; opacity:0; animation:fadeIn .6s ease forwards; }
+  .callout strong { color:var(--white); }
+
+  /* ── S5 Forum ── */
+  .forum-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; flex:1; }
+  .fc { background:var(--card); border-radius:10px; padding:26px 20px; opacity:0; animation:fadeUp .6s ease forwards; }
+  .fc-icon { font-size:34px; margin-bottom:10px; }
+  .fc-head { font-size:22px; letter-spacing:2px; font-weight:800; text-transform:uppercase; margin-bottom:14px; }
+  .fc-head.m{color:var(--mag)} .fc-head.c{color:var(--cyan)} .fc-head.g{color:var(--gold)}
+  .fc p { font-size:16px; color:var(--gray); line-height:1.7; }
+  .forum-stat { margin-top:18px; text-align:center; padding:14px; background:rgba(233,30,140,.06);
+                 border:1px solid rgba(233,30,140,.18); border-radius:8px;
+                 font-size:17px; color:var(--gray); opacity:0; animation:fadeIn .6s ease forwards; }
+  .forum-stat strong { color:var(--mag); font-size:22px; }
+
+  /* ── S6 Timeline ── */
+  .timeline  { flex:1; display:flex; align-items:center; position:relative; padding:0 10px; }
+  .tl-line   { position:absolute; top:50%; left:30px; right:30px; height:2px;
+                background:var(--dgray); transform:translateY(-50%); }
+  .tl-fill   { height:100%; background:linear-gradient(90deg,var(--mag),var(--cyan)); width:0; transition:width 1.5s ease; }
+  .tl-nodes  { display:grid; grid-template-columns:repeat(4,1fr); width:100%; position:relative; }
+  .tn { display:flex; flex-direction:column; align-items:center; opacity:0; animation:fadeUp .6s ease forwards; }
+  .tdot { width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+           font-size:22px; font-weight:800; margin-bottom:14px; position:relative; z-index:2; }
+  .tdot.m{background:var(--mag);color:#fff;animation:pulse 2s infinite}
+  .tdot.c{background:var(--cyan);color:#0a0a0a}
+  .tdot.g{background:var(--gold);color:#0a0a0a}
+  .tdot.p{background:var(--purple);color:#fff}
+  .tc { text-align:center; padding:0 6px; }
+  .tsess { font-size:14px; letter-spacing:2px; text-transform:uppercase; margin-bottom:5px; font-weight:700; }
+  .tsess.m{color:var(--mag)} .tsess.c{color:var(--cyan)} .tsess.g{color:var(--gold)} .tsess.p{color:var(--purple)}
+  .tdate { font-size:13px; color:#555; margin-bottom:7px; }
+  .tdesc { font-size:14px; color:var(--gray); line-height:1.5; }
+
+  /* ── S7 Agents ── */
+  .agents { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; flex:1; }
+  .ac { background:var(--card); border-radius:10px; padding:20px 16px; display:flex; flex-direction:column;
+         border-top:3px solid transparent; opacity:0; animation:fadeUp .7s ease forwards; }
+  .ac.m{border-top-color:var(--mag)} .ac.c{border-top-color:var(--cyan)} .ac.g{border-top-color:var(--gold)}
+  .aname    { font-size:22px; font-weight:700; margin-bottom:5px; }
+  .ac.m .aname{color:var(--mag)} .ac.c .aname{color:var(--cyan)} .ac.g .aname{color:var(--gold)}
+  .acreator { font-size:14px; color:#666; margin-bottom:12px; font-style:italic; }
+  .amission { font-size:13px; color:var(--gray); font-weight:600; text-transform:uppercase; letter-spacing:1px; margin-bottom:7px; }
+  .aimpact  { font-size:15px; color:var(--gray); line-height:1.6; flex:1; }
+  .atag { margin-top:12px; padding:6px 10px; border-radius:4px; font-size:14px; font-weight:600; }
+  .ac.m .atag{background:rgba(233,30,140,.1);color:var(--mag)}
+  .ac.c .atag{background:rgba(0,212,232,.1);color:var(--cyan)}
+  .ac.g .atag{background:rgba(245,166,35,.1);color:var(--gold)}
+  .agents-foot { margin-top:10px; text-align:center; font-size:15px; color:#555;
+                  font-style:italic; opacity:0; animation:fadeIn .6s ease forwards; }
+
+  /* ── S8 KPIs ── */
+  .kpis { flex:1; display:flex; flex-direction:column; gap:12px; justify-content:center; }
+  .kr { background:var(--card); border-radius:8px; padding:16px 20px; display:flex; align-items:flex-start;
+         gap:16px; border-left:4px solid transparent; opacity:0; animation:slideR .6s ease forwards; }
+  .kr.m{border-left-color:var(--mag)} .kr.c{border-left-color:var(--cyan)} .kr.g{border-left-color:var(--gold)}
+  .kicon { font-size:30px; flex-shrink:0; margin-top:1px; }
+  .khead { font-size:17px; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:5px; }
+  .kr.m .khead{color:var(--mag)} .kr.c .khead{color:var(--cyan)} .kr.g .khead{color:var(--gold)}
+  .kitems { font-size:16px; color:var(--gray); line-height:1.7; }
+
+  /* ── S9 Next Phase ── */
+  .next-layout { flex:1; display:grid; grid-template-columns:1fr 72px 1fr; align-items:stretch; }
+  .ncol { background:var(--card); border-radius:10px; padding:24px 22px; opacity:0; animation:fadeUp .6s ease forwards; }
+  .ncol.today { border-top:3px solid #333; }
+  .ncol.future{ border-top:3px solid var(--mag); box-shadow:0 0 28px rgba(233,30,140,.07); }
+  .ncol-head { font-size:15px; letter-spacing:3px; text-transform:uppercase; font-weight:700; margin-bottom:14px; }
+  .ncol.today  .ncol-head{color:#555} .ncol.future .ncol-head{color:var(--mag)}
+  .nitem { display:flex; align-items:flex-start; gap:8px; margin-bottom:9px; font-size:16px; line-height:1.5; }
+  .ncol.today  .nitem{color:#555} .ncol.future .nitem{color:var(--gray)}
+  .nitem::before{content:'·';flex-shrink:0}
+  .ncol.future .nitem::before{content:'·';color:var(--mag);font-size:16px;line-height:1.1}
+  .arrow-col  { display:flex; align-items:center; justify-content:center; flex-direction:column; gap:6px;
+                 opacity:0; animation:fadeIn .6s ease .5s forwards; }
+  .arrow-lbl  { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--mag); text-align:center; line-height:1.4; }
+  .arrow-icon { color:var(--mag); font-size:34px; }
+  .ncallout   { margin-top:14px; padding:14px 20px; background:rgba(233,30,140,.06);
+                 border:1px solid rgba(233,30,140,.18); border-radius:8px;
+                 font-size:16px; color:var(--gray); line-height:1.5;
+                 opacity:0; animation:fadeIn .6s ease forwards; }
+  .ncallout strong{color:var(--white)}
+
+  /* ── S10 Closing ── */
+  #s9 { background:radial-gradient(ellipse at 70% 28%,rgba(26,10,46,0.88) 0%,rgba(10,10,10,0.78) 50%),
+                   url('Influencers Intro movie/background.png') center/cover no-repeat; }
+  .bcg-row { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:18px; }
+  .bcg-box { background:var(--card); border-radius:10px; padding:20px 16px; text-align:center;
+              opacity:0; animation:popIn .5s ease forwards; }
+  .bcgnum { font-size:66px; font-weight:800; line-height:1; margin-bottom:5px; }
+  .bcg-box:nth-child(1) .bcgnum{color:var(--red)}
+  .bcg-box:nth-child(2) .bcgnum{color:var(--cyan)}
+  .bcg-box:nth-child(3) .bcgnum{color:var(--gold)}
+  .bcg-lbl  { font-size:17px; font-weight:600; margin-bottom:3px; }
+  .bcg-desc { font-size:14px; color:var(--gray); line-height:1.4; }
+  .closing-boxes { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .cbox { border-radius:10px; padding:18px; opacity:0; animation:fadeUp .6s ease forwards; }
+  .cbox.built { background:rgba(233,30,140,.06); border:1px solid rgba(233,30,140,.22); }
+  .cbox.future{ background:rgba(0,212,232,.06);  border:1px solid rgba(0,212,232,.22); }
+  .cbox-head { font-size:14px; letter-spacing:2px; text-transform:uppercase; font-weight:700; margin-bottom:10px; }
+  .cbox.built  .cbox-head{color:var(--mag)} .cbox.future .cbox-head{color:var(--cyan)}
+  .cbox ul { list-style:none; font-size:16px; color:var(--gray); line-height:1.8; }
+  .cbox.built  ul li::before{content:'✓ ';color:var(--mag)}
+  .cbox.future ul li::before{content:'→ ';color:var(--cyan)}
+  .final-line { text-align:center; font-size:19px; color:var(--gray); font-style:italic;
+                 margin-top:14px; opacity:0; animation:fadeIn .8s ease forwards; }
+  .final-line strong{color:var(--white)}
+  .final-tag { text-align:right; font-size:13px; color:#333; letter-spacing:2px;
+                text-transform:uppercase; margin-top:5px; opacity:0; animation:fadeIn .6s ease forwards; }
+
+  /* ── Avatar video overlay ── */
+  #avatar-vid {
+    position: absolute;
+    width: 320px;
+    height: 180px;
+    border-radius: 14px;
+    border: 2px solid rgba(233,30,140,0.5);
+    box-shadow: 0 0 32px rgba(233,30,140,0.2), 0 6px 24px rgba(0,0,0,0.75);
+    z-index: 50;
+    background: #000;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    pointer-events: none;
+  }
+  #avatar-vid.visible { opacity: 1; pointer-events: all; }
+  /* Positions — all four corners */
+  #avatar-vid.pos-br { bottom:16px; right:16px; top:auto;  left:auto;  }
+  #avatar-vid.pos-bl { bottom:16px; left:16px;  top:auto;  right:auto; }
+  #avatar-vid.pos-tr { top:16px;    right:16px; bottom:auto; left:auto; }
+  #avatar-vid.pos-tl { top:16px;    left:16px;  bottom:auto; right:auto; }
+
+  /* ── Eva intro avatar (Slide 1 only, right-side large) ── */
+  #avatar-intro {
+    position: absolute;
+    width: 420px;
+    height: 236px;
+    border-radius: 14px;
+    border: 2px solid rgba(0,212,232,0.45);
+    box-shadow: 0 0 40px rgba(0,212,232,0.15), 0 6px 24px rgba(0,0,0,0.75);
+    z-index: 55;
+    background: #000;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    top: 50%;
+    right: 56px;
+    transform: translateY(-50%);
+  }
+  #avatar-intro.visible { opacity: 1; }
+
+  /* ── Click-to-start overlay ── */
+  #play-prompt {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    cursor: pointer;
+    background: rgba(0,0,0,0.5);
+    transition: opacity 0.4s ease;
+  }
+  #play-prompt.hidden { opacity:0; pointer-events:none; }
+  #play-prompt .pp-icon { font-size:88px; color:rgba(233,30,140,0.85); line-height:1; }
+  #play-prompt .pp-text { font-size:14px; letter-spacing:3px; text-transform:uppercase;
+                           color:rgba(255,255,255,0.45); margin-top:14px; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- SLIDE 1: COVER -->
+  <div class="slide" id="s0">
+    <div class="deco"></div><div class="deco2"></div>
+    <div class="tag fu d1">Amdocs Mobile Division · Executive Summary · Q2 2026</div>
+    <div class="big fu d2">AI Influencers<br>Forum</div>
+    <div class="rule fi d3"></div>
+    <div class="sub fu d3">Driving Widespread GenAI Adoption<br>Across Mobile Division</div>
+    <div class="foot fi d5">Amdocs · Make it Amazing</div>
+  </div>
+
+  <!-- SLIDE 2: THREE STREAMS -->
+  <div class="slide" id="s1">
+    <div class="slide-title fu">Three Strategic Tracks</div>
+    <div class="slide-subtitle fu d1">The Influencers Forum is the engine of Stream 3</div>
+    <div class="accent-line fi d1"></div>
+    <div class="streams">
+      <div class="sc g d1">
+        <div class="sc-num g">Stream 1</div>
+        <h3>Business Growth via AI</h3>
+        <p>Transform to software-led services, lead AI in network</p>
+        <div class="sc-tgt g">Target: Grow GenAI revenue 10×</div>
+      </div>
+      <div class="sc c d2">
+        <div class="sc-num c">Stream 2</div>
+        <h3>Transforming Delivery</h3>
+        <p>Improve processes, reduce costs, enhance performance</p>
+        <div class="sc-tgt c">Target: Significant effort reduction</div>
+      </div>
+      <div class="sc m d3">
+        <div class="sc-num m">Stream 3 ★</div>
+        <h3>Widespread Role-Based AI Adoption</h3>
+        <p>Inject AI into daily workflows — maximize impact across every role</p>
+        <div class="sc-tgt m">Target: % AI tools weekly · AI-enhanced workflows</div>
+        <div class="forum-badge">The Influencers Forum lives here</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: SURVEY -->
+  <div class="slide" id="s2">
+    <div class="slide-title fu">The Starting Point: 430 Employees Surveyed</div>
+    <div class="slide-subtitle fu d1">Mobile Division AI Skills Survey conducted with LetsAI — the barrier is knowledge, not willingness.</div>
+    <div class="accent-line fi d1"></div>
+    <div class="stats-grid">
+      <div class="sbox m d1"><div class="snum" data-target="93" data-suffix="%">0%</div><div class="slbl">See Huge Potential</div><div class="sdsc">Want to start or see transformative AI value</div></div>
+      <div class="sbox c d2"><div class="snum" data-target="76" data-suffix="%">0%</div><div class="slbl">Relevance in 6–12 Mo</div><div class="sdsc">Say GenAI is relevant to their team objectives soon</div></div>
+      <div class="sbox g d3"><div class="snum" data-target="20" data-suffix="%">0%</div><div class="slbl">Can Build Agents</div><div class="sdsc">Able to build bots or agents on any platform today</div></div>
+      <div class="sbox r d4"><div class="snum" data-target="55" data-suffix="%">0%</div><div class="slbl">Cite Skills Gap</div><div class="sdsc">Identify lack of training as their biggest barrier</div></div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: EXPECTATIONS -->
+  <div class="slide" id="s3">
+    <div class="slide-title fu">What Our People Expect AI to Deliver</div>
+    <div class="slide-subtitle fu d1">Employees want immediate, operational value — not distant transformation</div>
+    <div class="accent-line fi d1"></div>
+    <div class="bars">
+      <div class="bar-row d1"><div class="bar-lbl">Productivity &amp; Time Savings</div><div class="bar-track"><div class="bar-fill m" data-width="98%">98%</div></div></div>
+      <div class="bar-row d2"><div class="bar-lbl">Quality Improvement</div><div class="bar-track"><div class="bar-fill c" data-width="95%">95%</div></div></div>
+      <div class="bar-row d3"><div class="bar-lbl">Automation &amp; Efficiency</div><div class="bar-track"><div class="bar-fill g" data-width="66%">66%</div></div></div>
+      <div class="bar-row d4"><div class="bar-lbl">Faster Decision-Making</div><div class="bar-track"><div class="bar-fill p" data-width="62%">62%</div></div></div>
+    </div>
+    <div class="callout d6"><strong>73%</strong> expect measurable AI value within 6–12 months &nbsp;·&nbsp; <strong>45%</strong> expect impact within 6 months</div>
+  </div>
+
+  <!-- SLIDE 5: THE FORUM -->
+  <div class="slide" id="s4">
+    <div class="slide-title fu">Mobile's GenAI Influencers Forum</div>
+    <div class="slide-subtitle fu d1">A community-led approach to enterprise AI adoption — from 20 founding members to 60 and counting across 8+ role families</div>
+    <div class="accent-line fi d1"></div>
+    <div class="forum-grid">
+      <div class="fc d1"><div class="fc-icon">⚡</div><div class="fc-head m">What</div><p>Cross-functional community empowering early adopters to lead experimentation and translate innovation into business impact</p></div>
+      <div class="fc d2"><div class="fc-icon">👥</div><div class="fc-head c">Who</div><p>60 selected employees — Sales, Solution Architects, Pre-Sales, Program Mgmt, Wireless &amp; Fiber Engineers, PMs, Developers</p></div>
+      <div class="fc d3"><div class="fc-icon">🔄</div><div class="fc-head g">How</div><p>Monthly sessions: share use cases, peer learning, upskilling, and showcasing AI agents built by members</p></div>
+    </div>
+    <div class="forum-stat d5">Started with <strong>20</strong> members &nbsp;→&nbsp; Grown to <strong>60 members</strong> and counting</div>
+  </div>
+
+  <!-- SLIDE 6: TIMELINE -->
+  <div class="slide" id="s5">
+    <div class="slide-title fu">Our Journey So Far: Four Sessions, Real Progress</div>
+    <div class="slide-subtitle fu d1">From baseline survey to hands-on agent building — in under two quarters</div>
+    <div class="accent-line fi d1"></div>
+    <div class="timeline">
+      <div class="tl-line"><div class="tl-fill" id="tl-fill"></div></div>
+      <div class="tl-nodes">
+        <div class="tn d1"><div class="tdot m">1</div><div class="tc"><div class="tsess m">Kickoff</div><div class="tdate">Q4 2025</div><div class="tdesc">AI Skills Survey across 430 employees. GenAI foundations &amp; industry use cases with LetsAI. Established baseline.</div></div></div>
+        <div class="tn d2"><div class="tdot c">2</div><div class="tc"><div class="tsess c">Goals &amp; Expectations</div><div class="tdate">Q4 2025</div><div class="tdesc">Deep dive into influencer objectives. Defined personal AI goals. Built community cohesion.</div></div></div>
+        <div class="tn d3"><div class="tdot g">3</div><div class="tc"><div class="tsess g">Agent Showcase</div><div class="tdate">Q1 2026</div><div class="tdesc">Members presented AI agents they built themselves — live demos proving our people build, not just use, AI.</div></div></div>
+        <div class="tn d4"><div class="tdot p">4</div><div class="tc"><div class="tsess p">Copilot Workshop</div><div class="tdate">Q2 2026</div><div class="tdesc">80 participants. Hands-on Microsoft Copilot agent creation. Broadest session yet.</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: AGENTS -->
+  <div class="slide" id="s6">
+    <div class="slide-title fu">From Learning to Building: Agents Created by Our Team</div>
+    <div class="slide-subtitle fu d1">Session 3 Showcase — built in weeks by domain experts, not AI specialists</div>
+    <div class="accent-line fi d1"></div>
+    <div class="agents">
+      <div class="ac m d1"><div class="aname">Note Maker</div><div class="acreator">Vijayant Bhardwaj · Fiber Engineering</div><div class="amission">Mission</div><div class="aimpact">Converts raw engineering inputs into First Print, MDT Print, and CO Notes — eliminating manual formatting across all deliverables.</div><div class="atag">Faster delivery · Zero manual formatting</div></div>
+      <div class="ac c d2"><div class="aname">ANA Knowledge Base Agent</div><div class="acreator">Dave Edwards · Product / Wireless</div><div class="amission">Mission</div><div class="aimpact">Answers configuration questions for Product, Dev, Support &amp; Delivery teams. 1 source, 2 tiers, 4 use cases via Copilot + Cursor.</div><div class="atag">Faster support · Consistent quality</div></div>
+      <div class="ac g d3"><div class="aname">OpsIQ FieldSense</div><div class="acreator">Ragunath Nadarajah · Wireless Engineering</div><div class="amission">Mission</div><div class="aimpact">Analyzes drive-test logs, KPIs, alarms, and configs. Highlights root causes and suggests next best actions for network issues.</div><div class="atag">Hours → Minutes · Network quality up</div></div>
+    </div>
+    <div class="agents-foot d6">Built by our own engineers and domain experts — in weeks.</div>
+  </div>
+
+  <!-- SLIDE 8: KPIs -->
+  <div class="slide" id="s7">
+    <div class="slide-title fu">How We Measure Success</div>
+    <div class="slide-subtitle fu d1">Three dimensions of impact</div>
+    <div class="accent-line fi d1"></div>
+    <div class="kpis">
+      <div class="kr m d1"><div class="kicon">📊</div><div><div class="khead">Adoption &amp; Reach</div><div class="kitems">% of units represented · Use cases initiated per quarter · Forum growth: 20 → 60 members</div></div></div>
+      <div class="kr c d2"><div class="kicon">💡</div><div><div class="khead">Engagement &amp; Learning</div><div class="kitems">Session participation rates · Shared success stories · Pulse checks on GenAI confidence</div></div></div>
+      <div class="kr g d3"><div class="kicon">🚀</div><div><div class="khead">Business &amp; Cultural Impact</div><div class="kitems">Demonstrated efficiency gains · Domain-specific KPIs with business leads · Measurable pilot outcomes</div></div></div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: NEXT PHASE -->
+  <div class="slide" id="s8">
+    <div class="slide-title fu">Next Phase: From Champions to Change Agents</div>
+    <div class="slide-subtitle fu d1">Scaling from individual skills to organizational capability — the next horizon is embedded, team-level AI transformation</div>
+    <div class="accent-line fi d1"></div>
+    <div class="next-layout">
+      <div class="ncol today d1">
+        <div class="ncol-head">Today</div>
+        <div class="nitem">Upskilling &amp; awareness</div>
+        <div class="nitem">General AI experimentation</div>
+        <div class="nitem">Individual productivity gains</div>
+        <div class="nitem">60 active members across 4 sessions</div>
+        <div class="nitem">Foundation community established</div>
+      </div>
+      <div class="arrow-col">
+        <div class="arrow-lbl">Evolving<br>To</div>
+        <div class="arrow-icon">→</div>
+      </div>
+      <div class="ncol future d2">
+        <div class="ncol-head">Next Phase</div>
+        <div class="nitem">Role-based working groups by function</div>
+        <div class="nitem">Structured use-case development per domain</div>
+        <div class="nitem">Team-level workflow automation</div>
+        <div class="nitem">AI copilots embedded in daily work</div>
+        <div class="nitem">Hackathons &amp; internal AI champions network</div>
+      </div>
+    </div>
+    <div class="ncallout d5"><strong>Next:</strong> Dedicated role-based training tracks for Sales, Engineering, Product Management &amp; Development — tailored AI enablement per job function.</div>
+  </div>
+
+  <!-- SLIDE 10: CLOSING -->
+  <div class="slide" id="s9">
+    <div class="slide-title fu">70% of AI Value is in People</div>
+    <div class="slide-subtitle fu d1">BCG Research, February 2026</div>
+    <div class="accent-line fi d1"></div>
+    <div class="bcg-row">
+      <div class="bcg-box d1"><div class="bcgnum" data-target="5"  data-suffix="%">0%</div><div class="bcg-lbl">Generated Returns</div><div class="bcg-desc">Organizations with significant AI financial results today</div></div>
+      <div class="bcg-box d2"><div class="bcgnum" data-target="4"  data-suffix="×">0×</div><div class="bcg-lbl">Revenue Advantage</div><div class="bcg-desc">Reported by successful AI orgs vs. those yet to start</div></div>
+      <div class="bcg-box d3"><div class="bcgnum" data-target="70" data-suffix="%">0%</div><div class="bcg-lbl">The Differentiator</div><div class="bcg-desc">Of AI value comes from how you enable your people</div></div>
+    </div>
+    <div class="closing-boxes">
+      <div class="cbox built d3">
+        <div class="cbox-head">What We've Built</div>
+        <ul>
+          <li>60 empowered AI influencers across all functions</li>
+          <li>4 structured sessions delivered</li>
+          <li>Real AI agents deployed in production</li>
+          <li>80-person hands-on Copilot workshop</li>
+        </ul>
+      </div>
+      <div class="cbox future d4">
+        <div class="cbox-head">What We're Building</div>
+        <ul>
+          <li>Role-based AI capability by function</li>
+          <li>Influencers as change agents in their domains</li>
+          <li>A governed, scalable AI operating model</li>
+          <li>Measurable business impact via AI-native workflows</li>
+          <li>Innovation culture across Mobile Division</li>
+        </ul>
+      </div>
+    </div>
+    <div class="final-line d5"><strong>"The Influencers Forum is how Amdocs Mobile turns AI curiosity into organizational capability."</strong></div>
+    <div class="final-tag d6">Amdocs Mobile Division · Make it Amazing</div>
+  </div>
+
+  <!-- SLIDE 11: FORUM PEOPLE PHOTO -->
+  <div class="slide" id="s10" style="padding:0; background:
+      url('Influencers Intro movie/forum people.jpg') center/cover no-repeat,
+      #000;">
+  </div>
+
+  <!-- Slide transition sweep line -->
+  <div id="transition-line"></div>
+
+  <!-- Corner narration avatar (slides 2-10) -->
+  <video id="avatar-vid" preload="metadata" playsinline></video>
+  <!-- Eva intro avatar (slide 1 only, large right-side) -->
+  <video id="avatar-intro" preload="metadata" playsinline></video>
+
+</div><!-- /stage -->
+
+<div id="progress-bar" style="width:10%"></div>
+<div id="scene-timer"><div id="scene-timer-fill"></div></div>
+<div id="scene-label"></div>
+<div id="counter"></div>
+<!-- Click-to-start overlay (hides when presentation begins) -->
+<div id="play-prompt" onclick="startPresentation()">
+  <div class="pp-icon">▶</div>
+  <div class="pp-text">Click or press Space to begin</div>
+</div>
+
+<script>
+// Slide durations (fallback timers — actual timing driven by video.ended)
+// +10s added per user request so narration always finishes before transition
+const DURATIONS = [20000,19000,19000,18000,19000,19000,22000,18000,19000,19000,8000];
+const LABELS = ["Cover","Three Strategic Tracks","Survey Baseline","Employee Expectations",
+                 "The Forum","Four Sessions","Real Agents","Measuring Success","What's Next","Closing","Our People"];
+
+// Corner narration videos (slides 1-10)
+const VIDEO_SRCS = [
+  'heygen_output/01_cover.mp4',
+  'heygen_output/02_streams.mp4',
+  'heygen_output/03_survey.mp4',
+  'heygen_output/04_expectations.mp4',
+  'heygen_output/05_forum.mp4',
+  'heygen_output/06_sessions.mp4',
+  'heygen_output/07_agents.mp4',
+  'heygen_output/08_kpis.mp4',
+  'heygen_output/09_next.mp4',
+  'heygen_output/10_close.mp4',
+  null,  // slide 11: photo only, no avatar
+];
+
+// Corner position per slide (tr=top-right  br=bottom-right  tl=top-left  bl=bottom-left)
+// Slide 0: Eva intro takes right side — corner vid hidden on this slide
+// Slide 2 (Survey): tr — was bl, moved so avatar doesn't cover numbers
+const VIDEO_POS = ['br','tr','tr','tr','br','br','br','br','br','tr','br'];
+
+const TOTAL = 11;
+let current = 0, autoTimer = null, isPlaying = false, isTransitioning = false;
+
+const vid      = document.getElementById('avatar-vid');
+const introVid = document.getElementById('avatar-intro');
+
+// ── Eva intro (slide 0) ended → go to slide 1 (5s pause) ────────────────────
+introVid.addEventListener('ended', () => {
+  clearTimeout(autoTimer);
+  if (!isPlaying) return;
+  if (current === 0) { autoTimer = setTimeout(() => { showSlide(1); scheduleNext(); }, 2000); }
+});
+
+// ── Corner narration ended → advance (5s pause) ──────────────────────────────
+vid.addEventListener('ended', () => {
+  clearTimeout(autoTimer);
+  if (!isPlaying) return;
+  if (current < TOTAL - 1) { autoTimer = setTimeout(() => { showSlide(current + 1); scheduleNext(); }, 2000); }
+  else { autoTimer = setTimeout(() => stopPlayback(), 2000); }
+});
+
+// ── Scale stage to fit viewport ───────────────────────────────────────────────
+function scaleStage() {
+  const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+  document.getElementById('stage').style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+window.addEventListener('resize', scaleStage);
+scaleStage();
+
+// ── Show slide ────────────────────────────────────────────────────────────────
+function showSlide(n, skipTransition) {
+  if (isTransitioning) return;
+  const oldIdx = current;
+  const newIdx = ((n % TOTAL) + TOTAL) % TOTAL;
+
+  function activateSlide() {
+    document.querySelectorAll('.slide').forEach(s => s.classList.remove('active','leaving','entering'));
+    current = newIdx;
+    const slide = document.getElementById('s' + current);
+    slide.classList.add('active', 'entering');
+    setTimeout(() => { slide.classList.remove('entering'); isTransitioning = false; }, 550);
+
+    // Reset & replay all animations
+    slide.querySelectorAll('.fu,.fi,.sr,.pi,.sc,.sbox,.bar-row,.fc,.tn,.ac,.kr,.ncol,.bcg-box,.cbox,.callout,.forum-stat,.agents-foot,.arrow-col,.ncallout,.final-line,.final-tag,.accent-line,.forum-badge').forEach(el => {
+      el.style.animation = 'none'; el.offsetHeight; el.style.animation = '';
+    });
+
+    // Animate bars
+    setTimeout(() => { slide.querySelectorAll('.bar-fill').forEach(b => { b.style.width = b.dataset.width; }); }, 300);
+
+    // Timeline fill
+    const tl = slide.querySelector('#tl-fill');
+    if (tl) { tl.style.width = '0'; setTimeout(() => { tl.style.width = '100%'; }, 500); }
+
+    // Count-up numbers
+    slide.querySelectorAll('[data-target]').forEach(el => {
+      const target = parseInt(el.dataset.target), suffix = el.dataset.suffix || '';
+      let start = null;
+      function step(ts) { if (!start) start = ts; const p = Math.min((ts - start) / 1200, 1);
+        el.textContent = Math.round(p * target) + suffix; if (p < 1) requestAnimationFrame(step); }
+      setTimeout(() => requestAnimationFrame(step), 400);
+    });
+
+    // Slide 3 (s2): sequential ring highlights — 93%, then 20%, then 55%
+    if (current === 2) {
+      const boxes = document.querySelectorAll('#s2 .sbox');
+      boxes.forEach(b => b.classList.remove('ring-active'));
+      function ringBox(idx) {
+        boxes[idx].classList.remove('ring-active');
+        void boxes[idx].offsetWidth; // force reflow to replay animation
+        boxes[idx].classList.add('ring-active');
+      }
+      setTimeout(() => ringBox(0), 1800);   // 93% — right after count-up
+      setTimeout(() => ringBox(2), 2800);   // 20% — 1s later
+      setTimeout(() => ringBox(3), 4800);   // 55% — 2s after that
+    }
+
+    document.getElementById('scene-label').textContent = `Scene ${current + 1} — ${LABELS[current]}`;
+    document.getElementById('counter').textContent = `${current + 1} / ${TOTAL}`;
+    document.getElementById('progress-bar').style.width = `${((current + 1) / TOTAL) * 100}%`;
+
+    const fill = document.getElementById('scene-timer-fill');
+    fill.style.transition = 'none'; fill.style.width = '0%'; fill.offsetHeight;
+    fill.style.transition = `width ${DURATIONS[current]}ms linear`; fill.style.width = '100%';
+
+    updateAvatar();
+  }
+
+  if (skipTransition) { activateSlide(); return; }
+
+  // Animated transition
+  isTransitioning = true;
+  const oldSlide = document.getElementById('s' + oldIdx);
+  oldSlide.classList.add('leaving');
+
+  // Fire the neon sweep line
+  const line = document.getElementById('transition-line');
+  line.classList.remove('sweep'); line.offsetHeight; line.classList.add('sweep');
+
+  // Activate new slide at the midpoint of the sweep
+  setTimeout(activateSlide, 280);
+}
+
+// ── Avatar video management ───────────────────────────────────────────────────
+function updateAvatar() {
+  if (current === 0) {
+    // Slide 1: show Eva intro video (large, right side); hide corner narration
+    vid.className = 'pos-br'; // no 'visible' — hidden on slide 0
+    introVid.className = isPlaying ? 'visible' : '';
+    if (!introVid.dataset.loaded) {
+      introVid.dataset.loaded = '1';
+      introVid.src = 'heygen_output/00_intro.mp4';
+    }
+    if (isPlaying) { introVid.currentTime = 0; introVid.play().catch(() => {}); }
+  } else {
+    // Slides 2-10: hide intro, show corner narration
+    introVid.classList.remove('visible');
+    if (!introVid.paused) introVid.pause();
+
+    const src = VIDEO_SRCS[current];
+    if (!src) {
+      // Photo-only slide — hide avatar
+      vid.classList.remove('visible');
+      vid.pause();
+    } else {
+      vid.className = (isPlaying ? 'visible ' : '') + 'pos-' + VIDEO_POS[current];
+      if (vid.dataset.scene !== String(current)) {
+        vid.dataset.scene = current;
+        vid.src = src;
+      }
+      if (isPlaying) { vid.currentTime = 0; vid.play().catch(() => {}); }
+    }
+  }
+}
+
+// ── Fallback timer (if video.ended doesn't fire) ─────────────────────────────
+function scheduleNext() {
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => {
+    if (!isPlaying) return;
+    if (current < TOTAL - 1) { showSlide(current + 1); scheduleNext(); }
+    else { stopPlayback(); }
+  }, DURATIONS[current] + 6000);
+}
+
+function stopPlayback() {
+  isPlaying = false;
+  vid.classList.remove('visible');
+  introVid.classList.remove('visible');
+}
+
+// ── Start presentation (triggered by click overlay or Space) ─────────────────
+function startPresentation() {
+  const prompt = document.getElementById('play-prompt');
+  prompt.classList.add('hidden');
+  isPlaying = true;
+  updateAvatar();
+  scheduleNext();
+}
+
+// ── Pause / resume ────────────────────────────────────────────────────────────
+function togglePause() {
+  if (!isPlaying) {
+    // Resume
+    isPlaying = true;
+    updateAvatar();
+    scheduleNext();
+  } else {
+    // Pause
+    isPlaying = false;
+    clearTimeout(autoTimer);
+    vid.pause();
+    introVid.pause();
+    // Dim the fill to show paused state
+    document.getElementById('scene-timer-fill').style.transition = 'none';
+  }
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function nextSlide() {
+  clearTimeout(autoTimer);
+  vid.pause(); introVid.pause();
+  // Dismiss play-prompt if still showing
+  document.getElementById('play-prompt').classList.add('hidden');
+  isPlaying = true;
+  showSlide(current + 1);
+  scheduleNext();
+}
+function prevSlide() {
+  clearTimeout(autoTimer);
+  vid.pause(); introVid.pause();
+  document.getElementById('play-prompt').classList.add('hidden');
+  isPlaying = true;
+  showSlide(current - 1);
+  scheduleNext();
+}
+
+// ── Keyboard shortcuts ────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') { e.preventDefault(); nextSlide(); }
+  if (e.key === 'ArrowLeft')  { e.preventDefault(); prevSlide(); }
+  if (e.key === ' ')          { e.preventDefault();
+    const p = document.getElementById('play-prompt');
+    if (!p.classList.contains('hidden')) { startPresentation(); }
+    else { togglePause(); }
+  }
+  if (e.key === 'Escape') { stopPlayback(); }
+});
+
+showSlide(0, true);
+</script>
+</body>
+</html>
