@@ -27,7 +27,7 @@
 
   .slide { position:absolute; inset:0;
             background: linear-gradient(rgba(10,10,10,0.72), rgba(10,10,10,0.72)),
-                        url('Influencers Intro movie/background.png') center/cover no-repeat;
+                        url('background.png') center/cover no-repeat;
             display:flex; flex-direction:column;
             padding:48px 64px; opacity:0; pointer-events:none; }
   .slide.active   { opacity:1; pointer-events:all; }
@@ -104,7 +104,7 @@
 
   /* ── S1 Cover ── */
   #s0 { background:radial-gradient(ellipse at 28% 50%,rgba(26,10,46,0.88) 0%,rgba(10,10,10,0.78) 55%),
-                   url('Influencers Intro movie/background.png') center/cover no-repeat;
+                   url('background.png') center/cover no-repeat;
          justify-content:center; }
   #s0 .tag  { font-size:15px; letter-spacing:3px; text-transform:uppercase; color:var(--mag); margin-bottom:18px; }
   #s0 .big  { font-size:82px; font-weight:800; line-height:1.05;
@@ -252,7 +252,7 @@
 
   /* ── S10 Closing ── */
   #s9 { background:radial-gradient(ellipse at 70% 28%,rgba(26,10,46,0.88) 0%,rgba(10,10,10,0.78) 50%),
-                   url('Influencers Intro movie/background.png') center/cover no-repeat; }
+                   url('background.png') center/cover no-repeat; }
   .bcg-row { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:18px; }
   .bcg-box { background:var(--card); border-radius:10px; padding:20px 16px; text-align:center;
               opacity:0; animation:popIn .5s ease forwards; }
@@ -526,7 +526,7 @@
 
   <!-- SLIDE 11: FORUM PEOPLE PHOTO -->
   <div class="slide" id="s10" style="padding:0; background:
-      url('Influencers Intro movie/forum people.jpg') center/cover no-repeat,
+      url('forum%20people.jpg') center/cover no-repeat,
       #000;">
   </div>
 
@@ -559,16 +559,16 @@ const LABELS = ["Cover","Three Strategic Tracks","Survey Baseline","Employee Exp
 
 // Corner narration videos (slides 1-10)
 const VIDEO_SRCS = [
-  'heygen_output/01_cover.mp4',
-  'heygen_output/02_streams.mp4',
-  'heygen_output/03_survey.mp4',
-  'heygen_output/04_expectations.mp4',
-  'heygen_output/05_forum.mp4',
-  'heygen_output/06_sessions.mp4',
-  'heygen_output/07_agents.mp4',
-  'heygen_output/08_kpis.mp4',
-  'heygen_output/09_next.mp4',
-  'heygen_output/10_close.mp4',
+  '01_cover.mp4',
+  '02_streams.mp4',
+  '03_survey.mp4',
+  '04_expectations.mp4',
+  '05_forum.mp4',
+  '06_sessions.mp4',
+  '07_agents.mp4',
+  '08_kpis.mp4',
+  '09_next.mp4',
+  '10_close.mp4',
   null,  // slide 11: photo only, no avatar
 ];
 
@@ -688,7 +688,7 @@ function updateAvatar() {
     introVid.className = isPlaying ? 'visible' : '';
     if (!introVid.dataset.loaded) {
       introVid.dataset.loaded = '1';
-      introVid.src = 'heygen_output/00_intro.mp4';
+      introVid.src = '00_intro.mp4';
     }
     if (isPlaying) { introVid.currentTime = 0; introVid.play().catch(() => {}); }
   } else {
