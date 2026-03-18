@@ -524,9 +524,15 @@
     <div class="final-tag d6">Amdocs Mobile Division · Make it Amazing</div>
   </div>
 
-  <!-- SLIDE 11: FORUM PEOPLE PHOTO -->
+  <!-- SLIDE 11: slide 11.jpg + Eva outro -->
   <div class="slide" id="s10" style="padding:0; background:
-      url('forum%20people.jpg') center/cover no-repeat,
+      url('slide%2011.jpg') center/cover no-repeat,
+      #000;">
+  </div>
+
+  <!-- SLIDE 12: slide12.jpg photo only -->
+  <div class="slide" id="s11" style="padding:0; background:
+      url('slide12.jpg') center/cover no-repeat,
       #000;">
   </div>
 
@@ -553,9 +559,9 @@
 <script>
 // Slide durations (fallback timers — actual timing driven by video.ended)
 // +10s added per user request so narration always finishes before transition
-const DURATIONS = [20000,19000,19000,18000,19000,19000,22000,18000,19000,19000,8000];
+const DURATIONS = [20000,19000,19000,18000,19000,19000,22000,18000,19000,19000,20000,12000];
 const LABELS = ["Cover","Three Strategic Tracks","Survey Baseline","Employee Expectations",
-                 "The Forum","Four Sessions","Real Agents","Measuring Success","What's Next","Closing","Our People"];
+                 "The Forum","Four Sessions","Real Agents","Measuring Success","What's Next","Closing","Outro","The Team"];
 
 // Corner narration videos (slides 1-10)
 const VIDEO_SRCS = [
@@ -569,15 +575,16 @@ const VIDEO_SRCS = [
   '08_kpis.mp4',
   '09_next.mp4',
   '10_close.mp4',
-  null,  // slide 11: photo only, no avatar
+  '11_outro.mp4',  // slide 11: Eva outro
+  null,            // slide 12: photo only, no avatar
 ];
 
 // Corner position per slide (tr=top-right  br=bottom-right  tl=top-left  bl=bottom-left)
 // Slide 0: Eva intro takes right side — corner vid hidden on this slide
 // Slide 2 (Survey): tr — was bl, moved so avatar doesn't cover numbers
-const VIDEO_POS = ['br','tr','tr','tr','br','br','br','br','br','tr','br'];
+const VIDEO_POS = ['br','tr','tr','tr','br','br','br','br','br','tr','br','br'];
 
-const TOTAL = 11;
+const TOTAL = 12;
 let current = 0, autoTimer = null, isPlaying = false, isTransitioning = false;
 
 const vid      = document.getElementById('avatar-vid');
